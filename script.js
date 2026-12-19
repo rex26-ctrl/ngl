@@ -43,16 +43,29 @@ async function getProfile(id) {
 }
 
 /* ---------- Routing ---------- */
-/** Instagram's in-app browser blocks sharing and clipboard features, so ask the visitor to switch to Chrome. */
+/**
+ * Instagram's in-app browser blocks sharing and clipboard features, so we send the visitor to Chrome.
+ * The CURRENT page address (including ?u=...) is passed to Chrome. If Chrome can't be opened, the link is copied
+ * so it can be pasted into Chrome by hand.
+ */
 function openInChrome() {
-  const url = location.href;
-  if (/Android/i.test(navigator.userAgent)) {
-    location.href = 'intent://' + location.host + location.pathname + location.search +
-      '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
-  } else {
-    location.href = url.replace(/^https:/, 'googlechromes:').replace(/^http:/, 'googlechrome:');   // iPhone
+  const u = new URL(location.href); let copied = false;
+  try { navigator.clipboard.writeText(u.href).then(() => { copied = true; }, () => {}); } catch (e) {}
+  const a = document.createElement('a');
+  if (/Android/i.test(navigator.userAgent)) {       // Android: intent link that targets the Chrome app
+    a.href = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=' + u.protocol.replace(':', '') +
+      ';package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u.href) + ';end';
+  } else {                                           // iPhone: Chrome's own URL scheme
+    a.href = u.href.replace(/^https:/, 'googlechromes:').replace(/^http:/, 'googlechrome:');
   }
-  setTimeout(() => { if (!document.hidden) $('#chrome-hint').hidden = false; }, 1500);   // Chrome not installed / blocked
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => {                                 // still here after 1.5s => Chrome did not open
+    if (document.hidden) return;
+    $('#chrome-hint').textContent = copied
+      ? 'Chrome did not open. The link is copied. Open Chrome and paste it in the address bar.'
+      : 'Chrome did not open. Tap ••• at the top right and choose "Open in external browser".';
+    $('#chrome-hint').hidden = false;
+  }, 1500);
 }
 
 function init() {
