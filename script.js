@@ -184,36 +184,59 @@ async function makeStoryFile() {
   linkPill(x, 1420);
   return toFile(c);
 }
-/** Story image for a reply: the anonymous message, your optional reply, then the link. */
+/**
+ * Story image for a reply, in the classic "question sticker" style:
+ * gradient header + dark body holding the anonymous message, and your reply as bold text underneath.
+ */
 async function makeReplyFile(message, reply) {
   await loadFonts();
-  const [c, x] = storyBase();
-  const PAD = 64, TW = 900 - PAD * 2, maxBody = reply ? 620 : 840;
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const x = c.getContext('2d'), PX = 90, W = 900, R = 72;
+  x.fillStyle = '#141414'; x.fillRect(0, 0, 1080, 1920);
+
+  // Header text ("send me anonymous messages!") wrapped to two lines
+  x.font = '800 60px ' + FONT;
+  const head = wrap(x, 'send me anonymous messages!', 720), headH = head.length * 78 + 110;
+
+  // Message: pick the largest font size that fits
+  const maxBody = reply ? 700 : 900;
   let size = 76, lines;
-  for (; size >= 34; size -= 4) {                    // largest font size that fits the card
-    x.font = '600 ' + size + 'px ' + FONT; lines = wrap(x, message, TW);
+  for (; size >= 34; size -= 4) {
+    x.font = '600 ' + size + 'px ' + FONT; lines = wrap(x, message, W - 140);
     if (lines.length * size * 1.3 <= maxBody) break;
   }
   size = Math.max(size, 34);
-  const lh = size * 1.3, cardH = 150 + lines.length * lh + PAD * 2;
-  x.font = '600 50px ' + FONT;
-  const rLines = reply ? wrap(x, reply, 740).slice(0, 4) : [], rH = reply ? 40 + 44 + rLines.length * 66 + 36 : 0;
-  const total = cardH + (reply ? 36 + rH : 0) + 60 + 80 + 112;
-  const top = Math.max(150, (1920 - total) / 2);
-  card(x, 90, top, 900, cardH, 'Anonymous message');
-  x.textAlign = 'left'; x.fillStyle = '#1c1033'; x.font = '600 ' + size + 'px ' + FONT;
-  lines.forEach((t, i) => x.fillText(t, 90 + PAD, top + 150 + PAD + size * .9 + i * lh));
-  let y = top + cardH;
-  if (reply) {                                       // reply bubble, aligned right like a chat
-    y += 36;
-    x.fillStyle = 'rgba(18,10,42,.9)'; roundRect(x, 170, y, 820, rH, 48); x.fill();
-    x.fillStyle = '#ff9ccc'; x.font = '600 32px ' + FONT; x.fillText('@' + account.username, 170 + 48, y + 56);
-    x.fillStyle = '#fff'; x.font = '600 50px ' + FONT;
-    rLines.forEach((t, i) => x.fillText(t, 170 + 48, y + 56 + 62 + i * 66));
-    y += rH;
+  const lh = size * 1.3, cardH = headH + lines.length * lh + 140;
+
+  // Reply text: bold, centred under the card (shrinks to fit 4 lines)
+  let rSize = 72, rLines = [];
+  if (reply) {
+    for (; rSize >= 44; rSize -= 4) {
+      x.font = '800 ' + rSize + 'px ' + FONT; rLines = wrap(x, reply, 860);
+      if (rLines.length <= 4) break;
+    }
+    rLines = rLines.slice(0, 4);
   }
-  arrow(x, 540, y + 110);
-  linkPill(x, y + 220);
+  const rlh = rSize * 1.25, total = cardH + (reply ? 70 + rLines.length * rlh : 0);
+  const top = Math.max(160, (1920 - total) / 2);
+
+  // Card: gradient header + navy body, clipped to rounded corners
+  x.save(); roundRect(x, PX, top, W, cardH, R); x.clip();
+  const g = x.createLinearGradient(PX, top, PX + W, top + headH);
+  g.addColorStop(0, '#e91e8c'); g.addColorStop(1, '#ff8a1f');
+  x.fillStyle = g; x.fillRect(PX, top, W, headH);
+  x.fillStyle = '#1e2a44'; x.fillRect(PX, top + headH, W, cardH - headH);
+  x.restore();
+
+  x.textAlign = 'center'; x.fillStyle = '#fff';
+  x.font = '800 60px ' + FONT;
+  head.forEach((t, i) => x.fillText(t, 540, top + (headH - head.length * 78) / 2 + 56 + i * 78));
+  x.font = '600 ' + size + 'px ' + FONT;
+  lines.forEach((t, i) => x.fillText(t, 540, top + headH + 70 + size * .97 + i * lh));
+  if (reply) {
+    x.font = '800 ' + rSize + 'px ' + FONT;
+    rLines.forEach((t, i) => x.fillText(t, 540, top + cardH + 70 + rSize * .97 + i * rlh));
+  }
   return toFile(c);
 }
 
