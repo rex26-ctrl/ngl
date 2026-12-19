@@ -47,6 +47,8 @@ h2{font-size:1.2rem}
 .btn:disabled{opacity:.65;cursor:wait;transform:none}
 .btn.danger{padding:10px 16px;font-size:.85rem}
 .block{width:100%}
+#screen-browser{justify-items:center;text-align:center}
+#screen-browser .btn{padding:20px 40px;font-size:1.15rem}
 .warn{color:#ffd1dc}
 .confirm{display:grid;gap:12px;padding:16px;border-radius:18px;background:rgba(18,10,42,.35);border:1px solid var(--line);text-align:center;font-size:.95rem;animation:enter .3s}
 .row{display:flex;gap:10px}.row .btn{flex:1}
@@ -80,6 +82,9 @@ h2{font-size:1.2rem}
 .msg footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .msg time{font-size:.8rem;color:rgba(246,240,255,.65)}
 .msg .acts{display:flex;gap:6px}
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:rgba(18,10,42,.6);animation:fade .25s}
+.sheet{width:100%;max-width:420px;background:rgba(36,16,84,.95);animation:enter .3s}
+.steps{display:grid;gap:10px;padding-left:22px;text-align:left}
 .reply{display:grid;gap:10px;animation:enter .3s}
 .empty{text-align:center;padding:40px 24px}
 
