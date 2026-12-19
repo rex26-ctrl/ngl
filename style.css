@@ -80,7 +80,7 @@ h2{font-size:1.2rem}
 .msg footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .msg time{font-size:.8rem;color:rgba(246,240,255,.65)}
 .msg .acts{display:flex;gap:6px}
-.msg.reported{opacity:.6}
+.reply{display:grid;gap:10px;animation:enter .3s}
 .empty{text-align:center;padding:40px 24px}
 
 #toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:#fff;color:#3b1485;padding:12px 20px;border-radius:999px;font-weight:600;font-size:.9rem;opacity:0;pointer-events:none;transition:.3s;z-index:9}
