@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>anonymous messages</title>
+<title>Whisper – anonymous messages</title>
 <meta name="theme-color" content="#2a0f6b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +15,12 @@
 <main id="app">
 
   <section id="screen-loading" class="screen active"><div class="spinner" role="status" aria-label="Loading"></div></section>
+
+  <!-- 0. Shown only inside Instagram's in-app browser -->
+  <section id="screen-browser" class="screen">
+    <button id="btn-chrome" class="btn primary">Open in Chrome</button>
+    <p id="chrome-hint" class="muted" hidden>Chrome didn't open. Tap ••• at the top right and choose "Open in external browser".</p>
+  </section>
 
   <!-- 1. Welcome / username -->
   <section id="screen-welcome" class="screen">
@@ -86,6 +92,18 @@
     <div id="dash-loading" class="spinner" hidden></div>
   </section>
 </main>
+<!-- Instructions shown before the share sheet opens -->
+<div id="steps" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="steps-title">
+  <div class="glass sheet">
+    <h2 id="steps-title">Link copied ✓</h2>
+    <ol class="steps">
+      <li>Share the image to your Instagram story</li>
+      <li>Tap the sticker icon and choose <b>Link</b></li>
+      <li>Paste your link, then place the sticker on the story</li>
+    </ol>
+    <div class="row"><button id="steps-no" class="btn ghost">Cancel</button><button id="steps-yes" class="btn primary">Continue</button></div>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="script.js"></script>
 </body>
