@@ -73,6 +73,7 @@ function myLink() { return BASE + '?u=' + account.userId; }
 function showLink() {
   $('#link-name').textContent = '@' + account.username;
   $('#link-url').textContent = myLink();
+  storyPromise = makeStoryFile().catch(() => null);   // prepare the story image ahead of the tap
   show('link');
 }
 async function copyLink() {
@@ -87,6 +88,50 @@ async function shareLink() {
   if (navigator.share) { try { await navigator.share({ text: full }); } catch (e) {} return; }
   try { await navigator.clipboard.writeText(full); toast('Text and link copied. Paste it in your story'); }
   catch (e) { copyLink(); }                          // desktop fallback
+}
+
+/* ---------- Instagram story ----------
+ * Websites can't pre-fill Instagram's Link sticker, so we: copy the link, build a 1080x1920 story image,
+ * and hand it to Instagram (share sheet on phones, or open the story camera). The user pastes the link in a Link sticker. */
+let storyPromise = null;
+function roundRect(x, px, py, w, h, r) {
+  x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r);
+  x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath();
+}
+async function makeStoryFile() {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), F = 'Sora, system-ui, sans-serif';
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#2a0f6b'); g.addColorStop(.4, '#7b2cbf'); g.addColorStop(.75, '#ff3d9a'); g.addColorStop(1, '#ff8a3d');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#fff'; roundRect(x, 90, 620, 900, 560, 56); x.fill();
+  x.textAlign = 'center';
+  x.fillStyle = '#6d3bff'; x.font = '800 56px ' + F; x.fillText('@' + account.username, W / 2, 740);
+  x.fillStyle = '#120a2a'; x.font = '800 84px ' + F;
+  x.fillText('Send me an', W / 2, 880); x.fillText('anonymous', W / 2, 980); x.fillText('message', W / 2, 1080);
+  x.font = '80px ' + F; x.fillText('👇', W / 2, 1400);
+  return new Promise((res) => c.toBlob((b) => res(b ? new File([b], 'story.png', { type: 'image/png' }) : null), 'image/png'));
+}
+async function shareInstagram() {
+  const link = myLink(), hint = 'Link copied. Add it with the Link sticker';
+  try { navigator.clipboard.writeText(link); } catch (e) {}
+  const file = await storyPromise;
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {   // phones: choose Instagram > Story
+    toast(hint);
+    try { await navigator.share({ files: [file], text: SHARE_TEXT + '\n' + link }); } catch (e) {}
+    return;
+  }
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {                      // no file sharing: open the story camera
+    toast(hint);
+    location.href = 'instagram://story-camera';
+    setTimeout(() => { if (!document.hidden) window.open('https://www.instagram.com/', '_blank'); }, 1500);
+    return;
+  }
+  if (file) {                                                                  // desktop: save the image
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'story.png'; a.click();
+    toast('Image saved and link copied. Post it from Instagram on your phone');
+  }
 }
 
 /* ---------- Send page ---------- */
@@ -109,7 +154,7 @@ async function sendMessage() {
   busy(btn, true);
   try {
     await api({ action: 'send', userId: targetId, message: box.value, clientId: clientId(), website: $('#website').value });
-    box.value = ''; $('#counter').textContent = '0/100';
+    box.value = ''; $('#counter').textContent = '0/500';
     $('#send-form').hidden = true; $('#send-done').hidden = false;
     const c = $('.check'); c.replaceWith(c.cloneNode(true));   // replay checkmark animation
   } catch (e) { err.textContent = e.message; }
@@ -188,6 +233,7 @@ $('#btn-continue').onclick = register;
 $('#username').addEventListener('keydown', (e) => { if (e.key === 'Enter') register(); });
 $('#btn-copy').onclick = copyLink;
 $('#btn-share').onclick = shareLink;
+$('#btn-insta').onclick = (e) => withBusy(e.currentTarget, shareInstagram);
 $('#btn-inbox').onclick = (e) => withBusy(e.currentTarget, openDashboard);
 $('#btn-back').onclick = showLink;
 $('#btn-delete').onclick = () => { $('#btn-delete').hidden = true; $('#delete-confirm').hidden = false; };
@@ -196,7 +242,7 @@ $('#btn-delete-yes').onclick = (e) => withBusy(e.currentTarget, deleteAccount);
 $('#btn-refresh').onclick = (e) => withBusy(e.currentTarget, () => loadMessages(false));
 $('#btn-send').onclick = sendMessage;
 $('#btn-again').onclick = () => { $('#send-done').hidden = true; $('#send-form').hidden = false; };
-$('#message').addEventListener('input', (e) => { $('#counter').textContent = e.target.value.length + '/100'; });
+$('#message').addEventListener('input', (e) => { $('#counter').textContent = e.target.value.length + '/500'; });
 document.querySelectorAll('.js-create').forEach((b) => (b.onclick = () => { location.href = BASE; }));
 
 init();
