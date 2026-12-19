@@ -43,7 +43,20 @@ async function getProfile(id) {
 }
 
 /* ---------- Routing ---------- */
+/** Instagram's in-app browser blocks sharing and clipboard features, so ask the visitor to switch to Chrome. */
+function openInChrome() {
+  const url = location.href;
+  if (/Android/i.test(navigator.userAgent)) {
+    location.href = 'intent://' + location.host + location.pathname + location.search +
+      '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end';
+  } else {
+    location.href = url.replace(/^https:/, 'googlechromes:').replace(/^http:/, 'googlechrome:');   // iPhone
+  }
+  setTimeout(() => { if (!document.hidden) $('#chrome-hint').hidden = false; }, 1500);   // Chrome not installed / blocked
+}
+
 function init() {
+  if (/Instagram/i.test(navigator.userAgent)) { show('browser'); return; }   // check first, before anything else
   if (API_URL.indexOf('PASTE_') === 0) { show('welcome'); $('#welcome-error').textContent = 'Set API_URL in script.js first.'; return; }
   const u = params.get('u');
   if (u) return initSend(u);
@@ -82,6 +95,15 @@ async function copyLink() {
   toast('Link copied');
 }
 const SHARE_TEXT = 'Send me an anonymous message 👇';
+/** Dialog telling the user the link is copied and how to add the sticker. Resolves true on Continue. */
+function showSteps() {
+  return new Promise((res) => {
+    const box = $('#steps'), yes = $('#steps-yes'); box.hidden = false; yes.focus();
+    const done = (v) => { box.hidden = true; res(v); };
+    yes.onclick = () => done(true);
+    $('#steps-no').onclick = () => done(false);
+  });
+}
 /** Share button: opens the share sheet with the story image attached (pick Instagram > Story). */
 async function shareLink() {
   const file = await storyPromise;
@@ -94,7 +116,7 @@ async function shareLink() {
 async function shareStory(file, text, saveOnDesktop) {
   try { navigator.clipboard.writeText(myLink()).catch(() => {}); } catch (e) {}
   if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-    toast('Link copied. Add it with the Link sticker');
+    if (!(await showSteps())) return;                    // tell the user what to do, then open the share sheet
     try { await navigator.share({ files: [file], text }); } catch (e) {}
     return;
   }
@@ -144,15 +166,6 @@ function arrow(x, cx, cy) {
   x.strokeStyle = '#6d3bff'; x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round';
   x.beginPath(); x.moveTo(cx - 18, cy - 8); x.lineTo(cx, cy + 12); x.lineTo(cx + 18, cy - 8); x.stroke();
 }
-/** White pill showing the link text, centred at cy. */
-function linkPill(x, cy) {
-  const label = myLink().replace(/^https?:\/\//, '');
-  let size = 40; x.font = '600 ' + size + 'px ' + FONT;
-  while (x.measureText(label).width > 780 && size > 22) { size -= 2; x.font = '600 ' + size + 'px ' + FONT; }
-  const w = Math.min(900, x.measureText(label).width + 110), h = 112;
-  x.fillStyle = 'rgba(255,255,255,.96)'; roundRect(x, 540 - w / 2, cy - h / 2, w, h, 56); x.fill();
-  x.fillStyle = '#5b21d6'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(label, 540, cy + 2); x.textBaseline = 'alphabetic';
-}
 /** Word-wrap text to maxW using the current canvas font; breaks very long words. */
 function wrap(x, text, maxW) {
   const out = [];
@@ -173,15 +186,14 @@ function wrap(x, text, maxW) {
 }
 function toFile(c) { return new Promise((res) => c.toBlob((b) => res(b ? new File([b], 'story.png', { type: 'image/png' }) : null), 'image/png')); }
 
-/** Story image for the Share button: invitation card + arrow + link. */
+/** Story image for the Share button: invitation card + arrow (the Link sticker goes below it). */
 async function makeStoryFile() {
   await loadFonts();
   const [c, x] = storyBase();
-  card(x, 90, 500, 900, 620, '@' + account.username);
+  card(x, 90, 556, 900, 620, '@' + account.username);
   x.textAlign = 'center'; x.fillStyle = '#1c1033'; x.font = '800 96px ' + FONT;
-  ['Send me an', 'anonymous', 'message'].forEach((t, i) => x.fillText(t, 540, 794 + i * 112));
-  arrow(x, 540, 1260);
-  linkPill(x, 1420);
+  ['Send me an', 'anonymous', 'message'].forEach((t, i) => x.fillText(t, 540, 850 + i * 112));
+  arrow(x, 540, 1316);                                 // points at the empty spot where the Link sticker goes
   return toFile(c);
 }
 /**
@@ -345,6 +357,7 @@ async function deleteAccount() {
 }
 
 /* ---------- Events ---------- */
+$('#btn-chrome').onclick = openInChrome;
 $('#btn-continue').onclick = register;
 $('#username').addEventListener('keydown', (e) => { if (e.key === 'Enter') register(); });
 $('#btn-copy').onclick = copyLink;
