@@ -95,6 +95,16 @@ async function copyLink() {
   toast('Link copied');
 }
 const SHARE_TEXT = 'Send me an anonymous message 👇';
+/** Generic overlay helpers: each resolves from a button tap (so the share sheet still counts as user-initiated). */
+function choose() {
+  return new Promise((res) => {
+    const box = $('#choice'); box.hidden = false; $('#choice-story').focus();
+    const done = (v) => { box.hidden = true; res(v); };
+    $('#choice-story').onclick = () => done('story');
+    $('#choice-other').onclick = () => done('other');
+    $('#choice-no').onclick = () => done(null);
+  });
+}
 /** Dialog telling the user the link is copied and how to add the sticker. Resolves true on Continue. */
 function showSteps() {
   return new Promise((res) => {
@@ -104,29 +114,37 @@ function showSteps() {
     $('#steps-no').onclick = () => done(false);
   });
 }
-/** Share button: opens the share sheet with the story image attached (pick Instagram > Story). */
+function canShareFile(file) { return !!(file && navigator.canShare && navigator.canShare({ files: [file] })); }
+function saveImage(file) { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'story.png'; a.click(); }
+
+/** Share button: choose "Add to story" or "Others". */
 async function shareLink() {
-  const file = await storyPromise;
-  await shareStory(file, SHARE_TEXT + '\n' + myLink(), false);
+  const pick = await choose();
+  if (pick === 'story') return addLinkToStory();
+  if (pick === 'other') return shareOthers();
 }
-/**
- * Websites can't pre-fill Instagram's Link sticker, so the link is copied and the image is handed to the share sheet.
- * Fallbacks: text-only share, then (desktop) save the image or copy the text.
- */
-async function shareStory(file, text, saveOnDesktop) {
-  try { navigator.clipboard.writeText(myLink()).catch(() => {}); } catch (e) {}
-  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-    if (!(await showSteps())) return;                    // tell the user what to do, then open the share sheet
-    try { await navigator.share({ files: [file], text }); } catch (e) {}
-    return;
-  }
+/** Others: normal share sheet (WhatsApp, Messages, ...) with text + link. */
+async function shareOthers() {
+  const text = SHARE_TEXT + '\n' + myLink();
   if (navigator.share) { try { await navigator.share({ text }); } catch (e) {} return; }
-  if (saveOnDesktop && file) {
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = 'story.png'; a.click();
-    toast('Image saved and link copied. Post it from Instagram on your phone');
+  try { await navigator.clipboard.writeText(text); toast('Text and link copied'); } catch (e) { toast('Copy the link above'); }
+}
+/** Add to story: copy the link, show the 3 steps, then open the share sheet with the story image (pick Instagram > Story). */
+async function addLinkToStory() {
+  try { navigator.clipboard.writeText(myLink()).catch(() => {}); } catch (e) {}
+  const file = await storyPromise;
+  if (!canShareFile(file)) {                          // desktop / no file sharing
+    if (file) { saveImage(file); toast('Image saved and link copied. Post it from Instagram on your phone'); }
+    else toast('Link copied');
     return;
   }
-  try { await navigator.clipboard.writeText(text); toast('Text and link copied'); } catch (e) { toast('Copy the link above'); }
+  if (!(await showSteps())) return;
+  try { await navigator.share({ files: [file], text: SHARE_TEXT + '\n' + myLink() }); } catch (e) {}
+}
+/** Reply story: just the image, no steps and no link. */
+async function shareReplyImage(file) {
+  if (canShareFile(file)) { try { await navigator.share({ files: [file] }); } catch (e) {} return; }
+  if (file) { saveImage(file); toast('Image saved'); }
 }
 
 /* ---------- Story images (1080x1920) ---------- */
@@ -314,7 +332,7 @@ function renderMessages(d) {
     const go = document.createElement('button'); go.className = 'btn primary'; go.textContent = 'Add to story';
     go.onclick = () => withBusy(go, async () => {
       const file = await makeReplyFile(m.message, ta.value.trim());
-      await shareStory(file, SHARE_TEXT + '\n' + myLink(), true);
+      await shareReplyImage(file);
     });
     box.append(ta, go);
     const f = document.createElement('footer');
