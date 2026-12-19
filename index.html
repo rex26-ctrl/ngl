@@ -92,7 +92,16 @@
     <div id="dash-loading" class="spinner" hidden></div>
   </section>
 </main>
-<!-- Instructions shown before the share sheet opens -->
+<!-- Share options -->
+<div id="choice" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="choice-title">
+  <div class="glass sheet">
+    <h2 id="choice-title">Share your link</h2>
+    <button id="choice-story" class="btn primary block">Add to story</button>
+    <button id="choice-other" class="btn ghost block">Others</button>
+    <button id="choice-no" class="btn ghost block">Cancel</button>
+  </div>
+</div>
+<!-- Steps shown only for "Add to story" on the link -->
 <div id="steps" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="steps-title">
   <div class="glass sheet">
     <h2 id="steps-title">Link copied ✓</h2>
