@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Whisper – anonymous messages</title>
+<meta name="theme-color" content="#2a0f6b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></div>
+<main id="app">
+
+  <section id="screen-loading" class="screen active"><div class="spinner" role="status" aria-label="Loading"></div></section>
+
+  <!-- 1. Welcome / username -->
+  <section id="screen-welcome" class="screen">
+    <div class="glass">
+      <h1>Get anonymous messages</h1>
+      <p class="muted">Pick a username and share your link. People can write to you without an account.</p>
+      <label for="username" class="sr">Username</label>
+      <input id="username" class="field" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="your_username">
+      <p id="welcome-error" class="error" role="alert"></p>
+      <button id="btn-continue" class="btn primary block">Create my link</button>
+    </div>
+  </section>
+
+  <!-- 2. Personal link -->
+  <section id="screen-link" class="screen">
+    <div class="glass">
+      <h1>Your link is ready, <span id="link-name"></span></h1>
+      <div class="preview"><strong id="link-url"></strong></div>
+      <div class="row">
+        <button id="btn-copy" class="btn primary">Copy link</button>
+        <button id="btn-share" class="btn ghost">Share</button>
+      </div>
+      <button id="btn-inbox" class="btn primary block">Open my inbox</button>
+      <button id="btn-delete" class="btn ghost block warn">Delete my link</button>
+      <div id="delete-confirm" class="confirm" hidden>
+        <p>Delete your link and all its messages? This can't be undone.</p>
+        <div class="row"><button id="btn-delete-no" class="btn ghost">Cancel</button><button id="btn-delete-yes" class="btn primary">Yes, delete</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Send page (visitors) -->
+  <section id="screen-send" class="screen">
+    <div class="glass">
+      <div id="send-form">
+        <h1>Send <span id="send-name"></span> an anonymous message</h1>
+        <p class="muted">They won't see who you are.</p>
+        <label for="message" class="sr">Message</label>
+        <textarea id="message" class="field" rows="6" maxlength="500" placeholder="Write something honest and kind…"></textarea>
+        <input id="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="meta"><span id="send-error" class="error" role="alert"></span><span id="counter" class="muted">0/500</span></div>
+        <button id="btn-send" class="btn primary block">Send</button>
+      </div>
+      <div id="send-done" hidden>
+        <svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg>
+        <h1>Message sent</h1>
+        <p class="muted">Delivered anonymously. Thanks for sharing.</p>
+        <button id="btn-again" class="btn ghost block">Send another</button>
+        <button class="btn primary block js-create reveal">Create yours</button>
+      </div>
+      <div id="send-missing" hidden>
+        <h1>Link not found</h1>
+        <p class="muted">This link doesn't exist or was typed incorrectly.</p>
+        <button class="btn primary block js-create">Create yours</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Owner dashboard -->
+  <section id="screen-dashboard" class="screen wide">
+    <header class="dash-head">
+      <div><h1>Inbox</h1><p class="muted"><span id="dash-count">0</span> messages</p></div>
+      <div class="row"><button id="btn-refresh" class="btn ghost">Refresh</button><button id="btn-back" class="btn ghost">My link</button></div>
+    </header>
+    <div id="dash-list" class="list"></div>
+    <div id="dash-empty" class="glass empty" hidden>
+      <h2>Nothing here yet</h2><p class="muted">Share your link and messages will appear here.</p>
+    </div>
+    <div id="dash-loading" class="spinner" hidden></div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="script.js"></script>
+</body>
+</html>
